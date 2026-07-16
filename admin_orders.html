@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sports LB | Admin Orders</title>
+  <style>
+    *{box-sizing:border-box}
+    body{font-family:Arial,Helvetica,sans-serif;background:#f6f8fc;color:#1b2430;margin:0}
+    .top{background:#1a3a6b;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+    .top a{color:#cfe2ff;text-decoration:none;font-size:13px}
+    .wrap{max-width:980px;margin:24px auto;padding:0 16px}
+    .card{background:#fff;border:1px solid #d8e2ef;border-radius:12px;padding:14px}
+    .row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+    button{background:#1a3a6b;color:#fff;border:none;border-radius:8px;padding:8px 12px;cursor:pointer}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid #e7edf6;text-align:left;font-size:13px;vertical-align:top}
+    th{background:#f2f6fd}
+    .muted{color:#5f6f86}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#eaf1ff;color:#1a3a6b;font-size:11px}
+    .list{margin:0;padding-left:18px}
+    .empty{padding:18px;text-align:center;color:#617089}
+    .err{background:#ffe9e9;color:#9b1c1c;border:1px solid #ffcaca;padding:10px;border-radius:8px;margin-bottom:10px;display:none}
+  </style>
+</head>
+<body>
+  <div class="top">
+    <strong>Sports LB Admin</strong>
+    <a href="/sports_lb_joma_shop.html">← Back to shop</a>
+  </div>
+
+  <div class="wrap">
+    <div class="card">
+      <div id="error" class="err"></div>
+      <div class="row">
+        <h3 style="margin:0">Orders</h3>
+        <button onclick="loadOrders()">Refresh</button>
+      </div>
+      <div class="muted" style="margin-bottom:12px">Shows all saved orders from SQLite.</div>
+      <div id="table-wrap"></div>
+    </div>
+  </div>
+
+  <script>
+    // UPDATE THIS WITH YOUR BACKEND URL
+    const API_BASE = 'http://localhost:3000'; // Change to your backend URL when deployed
+    
+    async function api(path, options = {}) {
+      const url = API_BASE + path;
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...options
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error');
+      if (!msg) { el.style.display = 'none'; el.textContent = ''; return; }
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    function fmtDate(v) {
+      if (!v) return '-';
+      const d = new Date(v + 'Z'); // sqlite datetime('now') is UTC-like text
+      if (isNaN(d.getTime())) return v;
+      return d.toLocaleString();
+    }
+
+    function renderOrders(orders) {
+      const wrap = document.getElementById('table-wrap');
+
+      if (!orders.length) {
+        wrap.innerHTML = '<div class="empty">No orders yet.</div>';
+        return;
+      }
+
+      wrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Created</th>
+              <th>Status</th>
+              <th>Total</th>
+              <th>Stripe Session</th>
+              <th>Items</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${orders.map(o => `
+              <tr>
+                <td><strong>#${o.id}</strong></td>
+                <td>${fmtDate(o.created_at)}</td>
+                <td><span class="pill">${o.status || 'pending'}</span></td>
+                <td>$${o.total_amount}</td>
+                <td class="muted">${o.stripe_session_id || '-'}</td>
+                <td>
+                  ${o.items?.length
+                    ? `<ul class="list">${o.items.map(i => `<li>${i.name} × ${i.quantity} <span class="muted">($${i.unit_price} each)</span></li>`).join('')}</ul>`
+                    : '<span class="muted">No items</span>'
+                   }
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function loadOrders() {
+      try {
+        showError('');
+        const data = await api('/api/admin/orders');
+        renderOrders(data.orders || []);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    loadOrders();
+  </script>
+</body>
+</html>

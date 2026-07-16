@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sports LB | Joma</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Arial,Helvetica,sans-serif;background:#f7f9fc;color:#1b2430}
+    .nav{background:#1a3a6b;padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+    .nav-logo{color:#fff;font-size:18px;font-weight:600;letter-spacing:.5px}
+    .nav-logo span{color:#7eb3f5}
+    .nav-links{display:flex;gap:20px}
+    .nav-links a{color:#b8d0f0;font-size:13px;text-decoration:none;cursor:pointer}
+    .nav-right{display:flex;gap:10px;align-items:center}
+    .cart-btn,.checkout-btn{
+      border:none;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px
+    }
+    .cart-btn{background:#2563a8;color:#fff}
+    .checkout-btn{background:#fff;color:#1a3a6b}
+    .hero{background:linear-gradient(135deg,#1a3a6b 60%,#2563a8 100%);padding:48px 24px;text-align:center;color:#fff}
+    .hero h1{font-size:30px;font-weight:600;margin-bottom:8px}
+    .hero p{color:#c7daf4;font-size:15px;margin-bottom:24px}
+    .hero-btn{background:#fff;color:#1a3a6b;border:none;border-radius:8px;padding:10px 28px;font-size:14px;font-weight:600;cursor:pointer}
+    .section{padding:32px 24px;max-width:1100px;margin:0 auto}
+    .section-title{font-size:20px;font-weight:600;margin-bottom:20px}
+    .products{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+    .card{background:#fff;border:1px solid #d7e1ee;border-radius:12px;overflow:hidden;transition:border-color .15s}
+    .card:hover{border-color:#8daed8}
+    .card-img{background:#e8f0fb;height:140px;display:flex;align-items:center;justify-content:center;font-size:48px}
+    .card-body{padding:12px}
+    .card-name{font-size:14px;font-weight:600;margin-bottom:4px}
+    .card-brand{font-size:12px;color:#5f6f86;margin-bottom:8px}
+    .card-footer{display:flex;align-items:center;justify-content:space-between}
+    .card-price{font-size:15px;font-weight:700;color:#1a3a6b}
+    .add-btn{background:#1a3a6b;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer}
+    .badge{display:inline-block;background:#e8f0fb;color:#1a3a6b;font-size:11px;padding:3px 8px;border-radius:8px;margin-bottom:6px}
+    .toast{
+      position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+      background:#1a3a6b;color:#fff;padding:10px 20px;border-radius:8px;
+      font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20
+    }
+    .toast.show{opacity:1}
+    .filter-row{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+    .filter-btn{background:#fff;border:1px solid #d7e1ee;border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer;color:#42546a}
+    .filter-btn.active{background:#1a3a6b;color:#fff;border-color:#1a3a6b}
+    .footer{background:#1a3a6b;color:#b8d0f0;text-align:center;padding:20px;font-size:13px;margin-top:24px}
+    .sr-only{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+    .cart-modal{
+      position:fixed;inset:0;background:rgba(12,24,44,.5);display:none;align-items:center;justify-content:center;z-index:30
+    }
+    .cart-panel{
+      width:min(92vw,560px);background:#fff;border-radius:14px;padding:18px;max-height:80vh;overflow:auto
+    }
+    .cart-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .cart-items{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+    .cart-row{display:flex;justify-content:space-between;gap:8px;border:1px solid #e2e8f2;border-radius:10px;padding:10px}
+    .muted{color:#5f6f86;font-size:13px}
+    .close-btn{background:#eef3fb;border:none;border-radius:8px;padding:6px 10px;cursor:pointer}
+    .checkout-line{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+  </style>
+</head>
+<body>
+  <h2 class="sr-only">Sports LB Joma — online store for football boots and sports shoes</h2>
+
+  <nav class="nav">
+    <div class="nav-logo">Sports<span>LB</span> | Joma</div>
+    <div class="nav-links">
+      <a onclick="filterProducts('all')">All</a>
+      <a onclick="filterProducts('boots')">Boots</a>
+      <a onclick="filterProducts('shoes')">Shoes</a>
+      <a onclick="filterProducts('indoor')">Indoor</a>
+    </div>
+    <div class="nav-right">
+      <button class="cart-btn" onclick="openCart()">Cart (<span id="cart-count">0</span>)</button>
+      <button class="checkout-btn" onclick="startCheckout()">Checkout</button>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <div style="font-size:12px;color:#7eb3f5;margin-bottom:8px;letter-spacing:1px;">NEW COLLECTION 2026</div>
+    <h1>Play Like a Champion</h1>
+    <p>Official Joma football boots & sports shoes — delivered to Lebanon</p>
+    <button class="hero-btn" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">Shop Now</button>
+  </div>
+
+  <div class="section" id="products">
+    <div class="section-title">Football Boots & Shoes</div>
+    <div class="filter-row">
+      <button class="filter-btn active" onclick="filterProducts('all',this)">All</button>
+      <button class="filter-btn" onclick="filterProducts('boots',this)">Football Boots</button>
+      <button class="filter-btn" onclick="filterProducts('shoes',this)">Sports Shoes</button>
+      <button class="filter-btn" onclick="filterProducts('indoor',this)">Indoor</button>
+    </div>
+    <div class="products" id="product-grid"></div>
+  </div>
+
+  <div class="footer">
+    &copy; 2026 Sports LB | Joma &nbsp;·&nbsp; Lebanon &nbsp;·&nbsp; All rights reserved
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="cart-modal" id="cart-modal">
+    <div class="cart-panel">
+      <div class="cart-title">
+        <strong>Your Cart</strong>
+        <button class="close-btn" onclick="closeCart()">Close</button>
+      </div>
+      <div class="cart-items" id="cart-items"></div>
+      <div class="checkout-line">
+        <span class="muted">Subtotal</span>
+        <strong id="cart-subtotal">$0</strong>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="close-btn" onclick="clearCart()">Clear Cart</button>
+        <button class="cart-btn" style="margin-left:auto" onclick="startCheckout()">Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // UPDATE THIS WITH YOUR BACKEND URL
+    const API_BASE = 'http://localhost:3000'; // Change to your backend URL when deployed
+    
+    let products = [];
+    let active = 'all';
+
+    async function api(path, options = {}) {
+      const url = API_BASE + path;
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...options
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    function showToast(msg){
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function render(cat = active){
+      const filtered = cat === 'all' ? products : products.filter(p => p.category === cat);
+      document.getElementById('product-grid').innerHTML = filtered.map(p => `
+        <div class="card">
+          <div class="card-img">${p.emoji}</div>
+          <div class="card-body">
+            <div class="badge">${p.badge}</div>
+            <div class="card-name">${p.name}</div>
+            <div class="card-brand">${p.brand}</div>
+            <div class="card-footer">
+              <span class="card-price">$${p.price}</span>
+              <button class="add-btn" onclick="addToCart(${p.id}, '${p.name.replace(/'/g, "\\'")}')">Add</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function filterProducts(cat, btn){
+      active = cat;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      render(cat);
+    }
+
+    async function refreshCart(){
+      const cart = await api('/api/cart');
+      document.getElementById('cart-count').textContent = cart.count;
+
+      const itemsEl = document.getElementById('cart-items');
+      if (!cart.items.length) {
+        itemsEl.innerHTML = `<div class="muted">Your cart is empty.</div>`;
+      } else {
+        itemsEl.innerHTML = cart.items.map(i => `
+          <div class="cart-row">
+            <div>
+              <div><strong>${i.name}</strong></div>
+              <div class="muted">${i.brand} · ${i.category} · Qty ${i.quantity}</div>
+            </div>
+            <div><strong>$${i.price * i.quantity}</strong></div>
+          </div>
+        `).join('');
+      }
+      document.getElementById('cart-subtotal').textContent = `$${cart.subtotal}`;
+      return cart;
+    }
+
+    async function addToCart(productId, name){
+      await api('/api/cart/add', {
+        method: 'POST',
+        body: JSON.stringify({ productId })
+      });
+      await refreshCart();
+      showToast(name + ' added to cart!');
+    }
+
+    async function clearCart(){
+      await api('/api/cart/clear', { method: 'POST' });
+      await refreshCart();
+      showToast('Cart cleared');
+    }
+
+    function openCart(){
+      document.getElementById('cart-modal').style.display = 'flex';
+      refreshCart().catch(err => showToast(err.message));
+    }
+
+    function closeCart(){
+      document.getElementById('cart-modal').style.display = 'none';
+    }
+
+    async function startCheckout(){
+      try {
+        const result = await api('/api/checkout/create-session', {
+          method: 'POST',
+          body: JSON.stringify({})
+        });
+        if (result.url) {
+          window.location.href = result.url;
+        } else {
+          showToast('Checkout session created.');
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function init(){
+      try {
+        products = await api('/api/products');
+        render('all');
+        await refreshCart();
+
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('checkout') === 'success') {
+          showToast('Payment successful! 🎉');
+          await clearCart();
+        } else if (params.get('checkout') === 'cancel') {
+          showToast('Checkout canceled.');
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
