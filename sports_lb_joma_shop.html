@@ -58,6 +58,9 @@
     .muted{color:#5f6f86;font-size:13px}
     .close-btn{background:#eef3fb;border:none;border-radius:8px;padding:6px 10px;cursor:pointer}
     .checkout-line{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+    .api-note{max-width:1100px;margin:16px auto 0;padding:10px 14px;border-radius:8px;font-size:13px;display:none}
+    .api-note.info{background:#eaf3ff;border:1px solid #c8dcfb;color:#1a3a6b}
+    .api-note.warn{background:#fff1dd;border:1px solid #ffd5a1;color:#8a4b00}
   </style>
 </head>
 <body>
@@ -83,6 +86,8 @@
     <p>Official Joma football boots & sports shoes — delivered to Lebanon</p>
     <button class="hero-btn" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">Shop Now</button>
   </div>
+
+  <div id="api-note" class="api-note"></div>
 
   <div class="section" id="products">
     <div class="section-title">Football Boots & Shoes</div>
@@ -120,21 +125,77 @@
   </div>
 
   <script>
-    // UPDATE THIS WITH YOUR BACKEND URL
-    const API_BASE = 'http://localhost:3000'; // Change to your backend URL when deployed
+    function getConfiguredApiBase() {
+      const envApiBase = (window.__ENV__ && window.__ENV__.API_BASE) || window.API_BASE;
+      let storageApiBase = '';
+      try {
+        storageApiBase = window.localStorage ? window.localStorage.getItem('API_BASE') : '';
+      } catch (err) {}
+      return (envApiBase || storageApiBase || '').trim();
+    }
+
+    function normalizeApiBase(base) {
+      const trimmed = (base || '').replace(/\/+$/, '');
+      if (!trimmed) return '';
+      return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
+    }
+
+    const configuredApiBase = normalizeApiBase(getConfiguredApiBase());
+    const API_BASE_CANDIDATES = [
+      normalizeApiBase(window.location.origin),
+      configuredApiBase
+    ].filter((value, index, all) => value && all.indexOf(value) === index);
+    let activeApiBase = API_BASE_CANDIDATES[0] || normalizeApiBase(window.location.origin);
+
+    function setApiNote(message, type = 'info') {
+      const el = document.getElementById('api-note');
+      if (!el) return;
+      if (!message) {
+        el.style.display = 'none';
+        el.textContent = '';
+        el.className = 'api-note';
+        return;
+      }
+      el.textContent = message;
+      el.className = `api-note ${type}`;
+      el.style.display = 'block';
+    }
+
+    if (configuredApiBase) {
+      setApiNote(`Trying ${API_BASE_CANDIDATES[0]} first, then fallback ${configuredApiBase}.`, 'info');
+    }
     
     let products = [];
     let active = 'all';
 
     async function api(path, options = {}) {
-      const url = API_BASE + path;
-      const res = await fetch(url, {
-        headers: { 'Content-Type': 'application/json' },
-        ...options
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Request failed');
-      return data;
+      const requestPath = path.startsWith('/api') ? path.slice(4) : path;
+      const errors = [];
+
+      for (const base of API_BASE_CANDIDATES) {
+        const url = `${base}${requestPath}`;
+        try {
+          const res = await fetch(url, {
+            headers: { 'Content-Type': 'application/json' },
+            ...options
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            errors.push(`${base} (${res.status})`);
+            continue;
+          }
+          activeApiBase = base;
+          return data;
+        } catch (err) {
+          errors.push(`${base} (network)`);
+        }
+      }
+
+      const fallbackHelp = configuredApiBase
+        ? `Tried: ${errors.join(', ')}`
+        : `Set localStorage API_BASE or window.API_BASE if your backend is hosted elsewhere. Tried: ${errors.join(', ')}`;
+      setApiNote(`Backend API is not responding. ${fallbackHelp}`, 'warn');
+      throw new Error('Backend API is not responding');
     }
 
     function showToast(msg){
@@ -233,6 +294,7 @@
 
     async function init(){
       try {
+        setApiNote('');
         products = await api('/api/products');
         render('all');
         await refreshCart();
